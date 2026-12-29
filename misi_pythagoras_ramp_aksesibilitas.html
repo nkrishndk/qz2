@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misi Pythagoras: Merancang Ramp Aksesibilitas Sekolah</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- KaTeX CDN for LaTeX Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Canvas Confetti CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- Custom Styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+            color: #1E293B;
+        }
+        .slide-enter {
+            animation: slideFadeIn 0.35s ease-out forwards;
+        }
+        @keyframes slideFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .katex {
+            font-size: 1.05em;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- Header & Progress Bar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-blue-100 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 py-3">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-blue-500 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                        a²
+                    </div>
+                    <div>
+                        <h1 class="text-sm sm:text-base font-bold text-slate-800 leading-tight">Misi Pythagoras</h1>
+                        <p class="text-[11px] text-slate-500 font-medium">SMP Negeri 1 Polokarto • Kelas VIII</p>
+                    </div>
+                </div>
+                <div id="step-indicator" class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-600 border border-blue-100">
+                    Tahap 1 / 10
+                </div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="w-full h-2 bg-blue-100 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-orange-500 transition-all duration-500 ease-out" style="width: 10%;"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Slide Container -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 sm:py-8">
+        <!-- Toast / Notification Box (Replacing alert()) -->
+        <div id="toast-box" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[90%] px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2 transition-all">
+            <span id="toast-icon">ℹ️</span>
+            <span id="toast-message">Pesan</span>
+        </div>
+
+        <!-- Slide Content Area -->
+        <div id="slide-container" class="bg-white rounded-3xl shadow-sm border border-blue-100 p-5 sm:p-8 slide-enter">
+            <!-- Dynamic Content Rendered by JS -->
+        </div>
+    </main>
+
+    <!-- Footer Navigation -->
+    <footer class="bg-white border-t border-slate-100 py-3">
+        <div class="max-w-3xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+            <span>Media Pembelajaran Digital & Asesmen Sumatif • STEAM & Microlearning</span>
+            <button onclick="openTeacherModal()" class="text-blue-500 hover:text-blue-700 font-medium underline underline-offset-2">
+                ⚙️ Pengaturan Guru (Google Sheets)
+            </button>
+        </div>
+    </footer>
+
+    <!-- Modal Pengaturan Guru (Opsional Integrasi Google Apps Script) -->
+    <div id="teacher-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-slate-800">⚙️ Konfigurasi Perekaman Guru</h3>
+                <button onclick="closeTeacherModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+            </div>
+            <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                Tempelkan URL <strong>Google Apps Script Web App</strong> agar skor siswa otomatis terkirim ke Google Spreadsheet Anda saat menekan tombol <em>"Kirim Nilai ke Guru"</em>.
+            </p>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">URL Web App Google Apps Script:</label>
+            <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-400 mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeTeacherModal()" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">Batal</button>
+                <button onclick="saveTeacherUrl()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-500 text-white hover:bg-blue-600">Simpan URL</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // DATA & STATE APLIKASI
+        // ==========================================
+        const TOTAL_SLIDES = 10;
+        let currentSlide = 1;
+
+        let studentData = {
+            nama: "",
+            kelas: "",
+            startTime: null,
+            endTime: null,
+            verificationCode: ""
+        };
+
+        // Bank Soal Asesmen Sumatif Kontekstual (Slide 5 - 9)
+        const questions = [
+            {
+                id: 1,
+                topic: "Pembuktian Siku-Siku",
+                question: "Untuk memastikan rangka dasar <em>ramp</em> benar-benar tegak lurus (sudut $90^\\circ$), kelompok siswa menguji 3 ukuran panjang sisi $(a, b, c)$. Manakah pasangan ukuran yang membentuk segitiga siku-siku presisi?",
+                options: [
+                    "a = 20 cm, b = 30 cm, c = 40 cm",
+                    "a = 30 cm, b = 40 cm, c = 50 cm",
+                    "a = 25 cm, b = 35 cm, c = 45 cm",
+                    "a = 30 cm, b = 50 cm, c = 60 cm"
+                ],
+                correctIndex: 1,
+                explanation: "Menurut kebalikan Teorema Pythagoras, sudut siku-siku terbentuk jika $a^2 + b^2 = c^2$. Cek: $30^2 + 40^2 = 900 + 1600 = 2500 = 50^2$. Ini adalah Tripel Pythagoras!"
+            },
+            {
+                id: 2,
+                topic: "Hitung Dasar Ramp",
+                question: "Tinggi tangga selasar sekolah adalah $a = 60\\text{ cm}$. Jika alas lahan yang tersedia saat ini adalah $b = 80\\text{ cm}$, berapakah panjang lintasan miring ($c$) jika <em>ramp</em> langsung dibangun pada ukuran tersebut?",
+                options: [
+                    "90 cm",
+                    "100 cm",
+                    "120 cm",
+                    "140 cm"
+                ],
+                correctIndex: 1,
+                explanation: "Gunakan rumus $c = \\sqrt{a^2 + b^2} = \\sqrt{60^2 + 80^2} = \\sqrt{3600 + 6400} = \\sqrt{10000} = 100\\text{ cm}$. Namun, rasio 60:80 terlalu curam bagi kursi roda!"
+            },
+            {
+                id: 3,
+                topic: "Evaluasi Kelandaian 1:12",
+                question: "Sebuah undakan pintu kelas memiliki tinggi $a = 30\\text{ cm}$. Berdasarkan standar aksesibilitas disabilitas rasio 1:12 ($b_{\\text{ideal}} = 12 \\times a$), berapakah panjang alas minimal agar <em>ramp</em> aman dan nyaman dilalui kursi roda?",
+                options: [
+                    "180 cm (1,8 meter)",
+                    "240 cm (2,4 meter)",
+                    "300 cm (3,0 meter)",
+                    "360 cm (3,6 meter)"
+                ],
+                correctIndex: 3,
+                explanation: "Dengan rasio kelandaian 1:12, setiap kenaikan $1\\text{ cm}$ butuh alas $12\\text{ cm}$. Jadi $b_{\\text{ideal}} = 12 \\times 30\\text{ cm} = 360\\text{ cm}$ (3,6 meter)."
+            },
+            {
+                id: 4,
+                topic: "Analisis Galat Pengukuran",
+                question: "Pada investigasi lapangan, panjang tali miring hasil ukur ($c_{\\text{ukur}}$) adalah $102\\text{ cm}$, sedangkan hasil hitung Teorema Pythagoras ($c_{\\text{hitung}}$) adalah $100\\text{ cm}$. Manakah analisis yang paling tepat terkait selisih tersebut?",
+                options: [
+                    "Teorema Pythagoras tidak berlaku untuk benda nyata di lapangan.",
+                    "Terdapat galat pengukuran sebesar 2 cm, bisa akibat tali kurang tegang atau sudut belum tepat 90°.",
+                    "Tinggi tangga sebenarnya pasti salah hitung dan harus dikurangi 2 cm.",
+                    "Hasil ukur selalu lebih akurat sehingga perhitungan matematika bisa diabaikan."
+                ],
+                correctIndex: 1,
+                explanation: "Selisih $|c_{\\text{hitung}} - c_{\\text{ukur}}| = |100 - 102| = 2\\text{ cm}$. Galat kecil ini wajar terjadi di lapangan karena faktor manusia, tegangan tali, atau sudut siku-siku yang sedikit bergeser."
+            },
+            {
+                id: 5,
+                topic: "Sains & Desain Inklusif",
+                question: "Mengapa standar <em>ramp</em> disabilitas menggunakan sudut landai sekitar $\\approx 4,76^\\circ$ (rasio 1:12) serta diberi warna kontras pada tepi jalurnya?",
+                options: [
+                    "Agar biaya pembangunan lebih mahal dan terlihat mencolok dari jauh.",
+                    "Untuk memperkecil gaya dorong yang dibutuhkan pengguna kursi roda serta membantu visibilitas penyandang <em>low vision</em>.",
+                    "Agar kursi roda dapat meluncur turun dengan kecepatan maksimal tanpa pengereman.",
+                    "Hanya untuk memenuhi estetika arsitektur tanpa fungsi keselamatan khusus."
+                ],
+                correctIndex: 1,
+                explanation: "Prinsip bidang miring (Science): semakin landai sudut ($\approx 4,76^\\circ$), semakin kecil gaya dorong yang diperlukan. Warna kontras & tekstur anti-selip (Arts & Engineering) meningkatkan keselamatan bagi penyandang <em>low vision</em>."
+            }
+        ];
+
+        // Menyimpan status jawaban siswa: { [index]: { selected: number, isChecked: boolean, isCorrect: boolean } }
+        let answersState = {};
+
+        // ==========================================
+        // UTILITY FUNCTIONS
+        // ==========================================
+        function showToast(message, type = "info") {
+            const box = document.getElementById("toast-box");
+            const msg = document.getElementById("toast-message");
+            const icon = document.getElementById("toast-icon");
+
+            msg.textContent = message;
+            box.className = "fixed top-20 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[90%] px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2 transition-all";
+
+            if (type === "success") {
+                box.classList.add("bg-green-50", "border-green-200", "text-green-800");
+                icon.textContent = "✅";
+            } else if (type === "error") {
+                box.classList.add("bg-red-50", "border-red-200", "text-red-800");
+                icon.textContent = "⚠️";
+            } else {
+                box.classList.add("bg-blue-50", "border-blue-200", "text-blue-800");
+                icon.textContent = "ℹ️";
+            }
+
+            box.classList.remove("hidden");
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                box.classList.add("hidden");
+            }, 3200);
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === "function") {
+                confetti({
+                    particleCount: 70,
+                    spread: 65,
+                    origin: { y: 0.65 },
+                    colors: ['#3B82F6', '#60A5FA', '#F97316', '#FB923C', '#22C55E']
+                });
+            }
+        }
+
+        function renderMath() {
+            if (typeof renderMathInElement === "function") {
+                renderMathInElement(document.getElementById("slide-container"), {
+                    delimiters: [
+                        { left: "$$", right: "$$", display: true },
+                        { left: "$", right: "$", display: false }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        function updateHeader() {
+            const indicator = document.getElementById("step-indicator");
+            const progressBar = document.getElementById("progress-bar");
+            indicator.textContent = `Tahap ${currentSlide} / ${TOTAL_SLIDES}`;
+            progressBar.style.width = `${(currentSlide / TOTAL_SLIDES) * 100}%`;
+        }
+
+        function generateVerificationCode() {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let code = "PYT-";
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // ==========================================
+        // NAVIGATION
+        // ==========================================
+        function goToSlide(slideNumber) {
+            if (slideNumber < 1 || slideNumber > TOTAL_SLIDES) return;
+            currentSlide = slideNumber;
+            renderSlide();
+            updateHeader();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function startMission() {
+            const namaInput = document.getElementById("input-nama").value.trim();
+            const kelasInput = document.getElementById("input-kelas").value.trim();
+
+            if (!namaInput) {
+                showToast("Mohon isi Nama Lengkap terlebih dahulu.", "error");
+                return;
+            }
+            if (!kelasInput) {
+                showToast("Mohon pilih Kelas terlebih dahulu.", "error");
+                return;
+            }
+
+            studentData.nama = namaInput;
+            studentData.kelas = kelasInput;
+            if (!studentData.startTime) {
+                studentData.startTime = new Date();
+            }
+            goToSlide(2);
+        }
+
+        // ==========================================
+        // SLIDE RENDERERS
+        // ==========================================
+        function renderSlide() {
+            const container = document.getElementById("slide-container");
+            // Re-trigger animation
+            container.classList.remove("slide-enter");
+            void container.offsetWidth;
+            container.classList.add("slide-enter");
+
+            if (currentSlide === 1) {
+                container.innerHTML = getSlide1HTML();
+            } else if (currentSlide === 2) {
+                container.innerHTML = getSlide2HTML();
+            } else if (currentSlide === 3) {
+                container.innerHTML = getSlide3HTML();
+            } else if (currentSlide === 4) {
+                container.innerHTML = getSlide4HTML();
+            } else if (currentSlide >= 5 && currentSlide <= 9) {
+                const qIndex = currentSlide - 5;
+                container.innerHTML = getQuestionSlideHTML(qIndex);
+            } else if (currentSlide === 10) {
+                finalizeAssessment();
+                container.innerHTML = getSlide10HTML();
+            }
+
+            // Render LaTeX math after DOM update
+            setTimeout(renderMath, 30);
+        }
+
+        function getSlide1HTML() {
+            const kelasOptions = ["VIII A", "VIII B", "VIII C", "VIII D", "VIII E", "VIII F", "VIII G", "VIII H", "VIII I"];
+            return `
+                <div class="text-center mb-6">
+                    <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold tracking-wide uppercase mb-3 border border-blue-100">
+                        Asesmen Sumatif • Flipped Post-Class
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 leading-tight mb-3">
+                        Misi Pythagoras: Merancang Ramp Aksesibilitas Sekolah
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
+                        Halo! Ini adalah tindak lanjut dari investigasi lapangan pengukuran <strong>tangga selasar setinggi 60 cm</strong> di <strong>SMP Negeri 1 Polokarto</strong>. Mari mengulas konsep singkat lalu selesaikan 5 tantangan kontekstual!
+                    </p>
+                </div>
+
+                <!-- Illustration SVG -->
+                <div class="bg-blue-50/70 rounded-2xl p-4 mb-6 border border-blue-100 flex justify-center">
+                    <svg viewBox="0 0 360 120" class="w-full max-w-sm h-auto">
+                        <!-- Lantai -->
+                        <line x1="20" y1="100" x2="340" y2="100" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+                        <!-- Tangga lama (curam) -->
+                        <path d="M 270 100 L 270 40 L 320 40 L 320 100 Z" fill="#E2E8F0" stroke="#64748B" stroke-width="2"/>
+                        <!-- Ramp ideal -->
+                        <polygon points="40,100 270,100 270,40" fill="#DBEAFE" stroke="#3B82F6" stroke-width="3"/>
+                        <!-- Siku-siku -->
+                        <rect x="256" y="86" width="14" height="14" fill="none" stroke="#F97316" stroke-width="2"/>
+                        <!-- Labels -->
+                        <text x="280" y="75" font-size="11" font-weight="700" fill="#475569">a = 60 cm</text>
+                        <text x="130" y="114" font-size="11" font-weight="700" fill="#3B82F6">b (alas ramp)</text>
+                        <text x="125" y="60" font-size="11" font-weight="700" fill="#F97316" transform="rotate(-14.5 125 60)">c (lintasan miring)</text>
+                        <!-- Dot accent -->
+                        <circle cx="40" cy="100" r="4" fill="#F97316"/>
+                    </svg>
+                </div>
+
+                <!-- Student Identity Form -->
+                <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 max-w-md mx-auto">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span>👤</span> Identitas Siswa (Wajib)
+                    </h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label for="input-nama" class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap</label>
+                            <input type="text" id="input-nama" value="${studentData.nama}" placeholder="Contoh: Budi Santoso"
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white">
+                        </div>
+                        <div>
+                            <label for="input-kelas" class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
+                            <select id="input-kelas" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white">
+                                <option value="">-- Pilih Kelas --</option>
+                                ${kelasOptions.map(k => `<option value="${k}" ${studentData.kelas === k ? 'selected' : ''}>${k}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <button onclick="startMission()" class="mt-5 w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-md shadow-orange-200 transition transform active:scale-95">
+                        Mulai Misi 🚀
+                    </button>
+                </div>
+            `;
+        }
+
+        function getSlide2HTML() {
+            return `
+                <div class="mb-4">
+                    <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold mb-2">
+                        Microlearning 1 • Konsep Dasar
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-800">Konsep Teorema Pythagoras & Syarat Siku-Siku</h2>
+                </div>
+
+                <!-- Interactive-style Clean SVG Diagram -->
+                <div class="bg-blue-50/50 rounded-2xl p-6 border border-blue-100 mb-6 flex flex-col items-center">
+                    <svg viewBox="0 0 320 200" class="w-full max-w-xs h-auto">
+                        <!-- Triangle -->
+                        <polygon points="50,165 250,165 250,35" fill="#EBF4FF" stroke="#3B82F6" stroke-width="3.5" stroke-linejoin="round"/>
+                        <!-- Right angle box -->
+                        <rect x="232" y="147" width="18" height="18" fill="#FFF7ED" stroke="#F97316" stroke-width="2.5"/>
+                        <circle cx="241" cy="156" r="2" fill="#F97316"/>
+                        <!-- Labels -->
+                        <text x="260" y="105" font-size="14" font-weight="700" fill="#1E293B">a (Tinggi)</text>
+                        <text x="125" y="185" font-size="14" font-weight="700" fill="#1E293B">b (Alas)</text>
+                        <text x="110" y="88" font-size="14" font-weight="700" fill="#F97316" transform="rotate(-33 110 88)">c (Hipotenusa)</text>
+                        <text x="200" y="140" font-size="12" font-weight="700" fill="#F97316">90°</text>
+                    </svg>
+                    <p class="text-xs text-slate-500 mt-2 text-center">Syarat utama: Segitiga harus memiliki satu sudut tepat <strong>$90^\\circ$</strong>.</p>
+                </div>
+
+                <!-- Formula Cards -->
+                <div class="grid sm:grid-cols-2 gap-4 mb-6">
+                    <div class="p-4 rounded-2xl bg-blue-50 border border-blue-100">
+                        <p class="text-xs font-bold text-blue-600 uppercase mb-1">Persamaan Utama</p>
+                        <div class="text-lg font-bold text-slate-800 py-1">$$a^2 + b^2 = c^2$$</div>
+                        <p class="text-xs text-slate-600">Jumlah kuadrat sisi tegak dan alas sama dengan kuadrat sisi miring.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-orange-50 border border-orange-100">
+                        <p class="text-xs font-bold text-orange-600 uppercase mb-1">Mencari Panjang Miring</p>
+                        <div class="text-lg font-bold text-slate-800 py-1">$$c = \\sqrt{a^2 + b^2}$$</div>
+                        <p class="text-xs text-slate-600">Digunakan untuk menghitung panjang papan/lintasan <em>ramp</em>.</p>
+                    </div>
+                </div>
+
+                <div class="flex justify-between gap-3">
+                    <button onclick="goToSlide(1)" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50">
+                        ← Kembali
+                    </button>
+                    <button onclick="goToSlide(3)" class="px-6 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-sm">
+                        Lanjut →
+                    </button>
+                </div>
+            `;
+        }
+
+        function getSlide3HTML() {
+            return `
+                <div class="mb-4">
+                    <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold mb-2">
+                        Microlearning 2 • STEAM (Science, Engineering & Arts)
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-800">Standar Ramp Aksesibilitas Rasio 1:12</h2>
+                </div>
+
+                <div class="space-y-4 mb-6">
+                    <!-- Science & Engineering -->
+                    <div class="p-4 sm:p-5 rounded-2xl bg-blue-50/80 border border-blue-100 flex gap-3.5 items-start">
+                        <div class="w-10 h-10 shrink-0 rounded-xl bg-blue-500 text-white flex items-center justify-center text-lg">📐</div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 mb-1">Mengapa Harus Landai 1:12 ($\approx 4,76^\\circ$)?</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                                Dalam prinsip <strong>bidang miring (Science)</strong>, semakin landai sudut kemiringan, semakin kecil gaya dorong yang dibutuhkan pengguna kursi roda. Standar internasional mensyaratkan setiap kenaikan vertikal $1\\text{ cm}$ harus memiliki panjang alas minimal $12\\text{ cm}$.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Rumus Ideal -->
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm text-center">
+                            <span class="text-xs font-semibold text-slate-500">Alas Ideal Minimal</span>
+                            <div class="text-base sm:text-lg font-bold text-blue-600 my-1">$$b_{\\text{ideal}} = 12 \\times a$$</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm text-center">
+                            <span class="text-xs font-semibold text-slate-500">Lintasan Miring Ideal</span>
+                            <div class="text-base sm:text-lg font-bold text-orange-500 my-1">$$c_{\\text{ideal}} = \\sqrt{a^2 + b_{\\text{ideal}}^2}$$</div>
+                        </div>
+                    </div>
+
+                    <!-- Arts / Desain Inklusif -->
+                    <div class="p-4 sm:p-5 rounded-2xl bg-orange-50 border border-orange-100 flex gap-3.5 items-start">
+                        <div class="w-10 h-10 shrink-0 rounded-xl bg-orange-500 text-white flex items-center justify-center text-lg">🎨</div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 mb-1">Desain Inklusif (Arts & Safety)</h3>
+                            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                Permukaan <em>ramp</em> wajib menggunakan <strong>tekstur anti-selip</strong> agar ban tidak tergelincir saat hujan, serta diberi <strong>garis tepi warna kontras</strong> (misal kuning/oranye) sebagai penanda visual bagi penyandang <em>low vision</em>.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between gap-3">
+                    <button onclick="goToSlide(2)" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50">
+                        ← Kembali
+                    </button>
+                    <button onclick="goToSlide(4)" class="px-6 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-sm">
+                        Coba Mini-Kalkulator →
+                    </button>
+                </div>
+            `;
+        }
+
+        function getSlide4HTML() {
+            return `
+                <div class="mb-4">
+                    <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold mb-2">
+                        Eksplorasi Interaktif
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-800">Mini-Kalkulator Pythagoras & Cek Galat</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Masukkan hasil ukur tangga sekolah atau coba angka lain untuk mengecek kelandaian 1:12.</p>
+                </div>
+
+                <div class="grid sm:grid-cols-3 gap-3 mb-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tinggi $a$ (cm)</label>
+                        <input type="number" id="calc-a" value="60" min="1" oninput="updateCalculator()"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alas $b$ (cm)</label>
+                        <input type="number" id="calc-b" value="80" min="1" oninput="updateCalculator()"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tali Ukur $c_{\\text{ukur}}$ (opsional)</label>
+                        <input type="number" id="calc-c-ukur" value="102" min="0" oninput="updateCalculator()"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400">
+                    </div>
+                </div>
+
+                <div id="calc-results" class="bg-blue-50/60 border border-blue-100 rounded-2xl p-4 sm:p-5 mb-6 space-y-3 text-sm">
+                    <!-- Diisi oleh updateCalculator() -->
+                </div>
+
+                <div class="flex justify-between gap-3">
+                    <button onclick="goToSlide(3)" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50">
+                        ← Kembali
+                    </button>
+                    <button onclick="goToSlide(5)" class="px-6 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-sm">
+                        Mulai Asesmen (5 Soal) →
+                    </button>
+                </div>
+            `;
+        }
+
+        function updateCalculator() {
+            const a = parseFloat(document.getElementById("calc-a")?.value) || 0;
+            const b = parseFloat(document.getElementById("calc-b")?.value) || 0;
+            const cUkurRaw = document.getElementById("calc-c-ukur")?.value;
+            const cUkur = cUkurRaw !== "" ? parseFloat(cUkurRaw) : null;
+            const resultBox = document.getElementById("calc-results");
+
+            if (!resultBox || a <= 0 || b <= 0) {
+                if (resultBox) resultBox.innerHTML = `<p class="text-slate-500 text-xs">Masukkan nilai tinggi ($a$) dan alas ($b$) lebih dari 0.</p>`;
+                return;
+            }
+
+            const cHitung = Math.sqrt(a * a + b * b);
+            const bIdeal = 12 * a;
+            const angleDeg = (Math.atan(a / b) * 180) / Math.PI;
+            const isSafe = b >= bIdeal;
+
+            let galatHTML = "";
+            if (cUkur !== null && !isNaN(cUkur) && cUkur > 0) {
+                const galat = Math.abs(cHitung - cUkur);
+                galatHTML = `
+                    <div class="flex items-center justify-between py-2 border-t border-blue-100">
+                        <span class="text-slate-600 text-xs sm:text-sm">Selisih / Galat ($|c_{\\text{hitung}} - c_{\\text{ukur}}|$)</span>
+                        <span class="font-bold text-orange-600">${galat.toFixed(2)} cm</span>
+                    </div>
+                `;
+            }
+
+            resultBox.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-600 text-xs sm:text-sm">Panjang Miring Hitung ($c_{\\text{hitung}}$)</span>
+                    <span class="font-bold text-blue-700 text-base">${cHitung.toFixed(2)} cm</span>
+                </div>
+                <div class="flex items-center justify-between py-2 border-t border-blue-100">
+                    <span class="text-slate-600 text-xs sm:text-sm">Sudut Kemiringan Saat Ini</span>
+                    <span class="font-bold text-slate-800">${angleDeg.toFixed(2)}°</span>
+                </div>
+                ${galatHTML}
+                <div class="p-3 rounded-xl ${isSafe ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-amber-50 text-amber-800 border border-amber-200'} text-xs sm:text-sm font-medium mt-2">
+                    ${isSafe
+                        ? `✅ <strong>AMAN!</strong> Alas ${b} cm sudah memenuhi standar minimal 1:12 (${bIdeal} cm).`
+                        : `⚠️ <strong>TERLALU CURAM!</strong> Untuk tinggi ${a} cm, rekomendasi alas minimal ($b_{\\text{ideal}}$) adalah <strong>${bIdeal} cm (${(bIdeal/100).toFixed(2)} m)</strong> agar sudut landai $\\approx 4,76^\\circ$.`
+                    }
+                </div>
+            `;
+            setTimeout(renderMath, 10);
+        }
+
+        // Override renderSlide slightly so Slide 4 auto-calculates immediately
+        const originalRenderSlide = renderSlide;
+        renderSlide = function() {
+            originalRenderSlide();
+            if (currentSlide === 4) {
+                updateCalculator();
+            }
+        };
+
+        function getQuestionSlideHTML(qIndex) {
+            const q = questions[qIndex];
+            const state = answersState[qIndex] || { selected: null, isChecked: false, isCorrect: false };
+            const letters = ["A", "B", "C", "D"];
+
+            const optionsHTML = q.options.map((opt, idx) => {
+                let classes = "w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 transition flex items-start gap-3 text-sm ";
+                if (state.isChecked) {
+                    if (idx === q.correctIndex) {
+                        classes += "border-green-500 bg-green-50 text-green-900 font-semibold";
+                    } else if (idx === state.selected && !state.isCorrect) {
+                        classes += "border-red-400 bg-red-50 text-red-800";
+                    } else {
+                        classes += "border-slate-100 bg-slate-50 text-slate-400 opacity-75";
+                    }
+                } else if (idx === state.selected) {
+                    classes += "border-blue-500 bg-blue-50 text-blue-900 font-semibold shadow-sm";
+                } else {
+                    classes += "border-slate-200 bg-white hover:border-blue-300 hover:bg-blue-50/40 text-slate-700";
+                }
+
+                return `
+                    <button type="button" ${state.isChecked ? "disabled" : `onclick="selectOption(${qIndex}, ${idx})"`} class="${classes}">
+                        <span class="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center text-xs font-bold ${
+                            state.isChecked && idx === q.correctIndex
+                                ? 'bg-green-500 text-white'
+                                : state.isChecked && idx === state.selected && !state.isCorrect
+                                ? 'bg-red-500 text-white'
+                                : idx === state.selected
+                                ? 'bg-blue-500 text-white'
+                                : 'bg-slate-100 text-slate-600'
+                        }">${letters[idx]}</span>
+                        <span class="pt-0.5 leading-snug">${opt}</span>
+                    </button>
+                `;
+            }).join("");
+
+            let feedbackHTML = "";
+            if (state.isChecked) {
+                feedbackHTML = `
+                    <div class="mt-5 p-4 rounded-2xl border ${state.isCorrect ? 'bg-green-50 border-green-200 text-green-900' : 'bg-orange-50 border-orange-200 text-orange-900'}">
+                        <p class="font-bold text-sm mb-1">
+                            ${state.isCorrect ? "🎉 Hebat! Jawabanmu Benar!" : "💡 Kurang Tepat, Mari Pelajari Pembahasannya:"}
+                        </p>
+                        <p class="text-xs sm:text-sm leading-relaxed">${q.explanation}</p>
+                    </div>
+                `;
+            }
+
+            const isLastQuestion = qIndex === questions.length - 1;
+
+            return `
+                <div class="mb-4 flex items-center justify-between gap-2">
+                    <span class="inline-block px-3 py-1 rounded-full bg-orange-50 text-orange-600 text-xs font-bold border border-orange-100">
+                        Soal ${q.id} dari 5 • ${q.topic}
+                    </span>
+                </div>
+
+                <h2 class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed mb-5">
+                    ${q.question}
+                </h2>
+
+                <div class="space-y-2.5 mb-5">
+                    ${optionsHTML}
+                </div>
+
+                ${!state.isChecked ? `
+                    <button onclick="checkAnswer(${qIndex})" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-md shadow-orange-100 transition active:scale-95">
+                        Cek Jawaban
+                    </button>
+                ` : feedbackHTML}
+
+                <div class="mt-6 pt-4 border-t border-slate-100 flex justify-between gap-3">
+                    <button onclick="goToSlide(${currentSlide - 1})" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50">
+                        ← Kembali
+                    </button>
+                    <button onclick="goToSlide(${currentSlide + 1})" ${!state.isChecked ? 'disabled class="px-6 py-2.5 rounded-xl bg-slate-200 text-slate-400 font-bold text-sm cursor-not-allowed"' : 'class="px-6 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-bold text-sm shadow-sm"'}>
+                        ${isLastQuestion ? "Lihat Hasil Akhir 🏆" : "Soal Berikutnya →"}
+                    </button>
+                </div>
+            `;
+        }
+
+        function selectOption(qIndex, optIndex) {
+            if (answersState[qIndex]?.isChecked) return;
+            answersState[qIndex] = {
+                selected: optIndex,
+                isChecked: false,
+                isCorrect: false
+            };
+            renderSlide();
+        }
+
+        function checkAnswer(qIndex) {
+            const state = answersState[qIndex];
+            if (!state || state.selected === null) {
+                showToast("Pilih salah satu jawaban terlebih dahulu.", "error");
+                return;
+            }
+            const isCorrect = state.selected === questions[qIndex].correctIndex;
+            answersState[qIndex].isChecked = true;
+            answersState[qIndex].isCorrect = isCorrect;
+
+            if (isCorrect) {
+                triggerConfetti();
+                showToast("Jawaban benar! Keren!", "success");
+            }
+            renderSlide();
+        }
+
+        // ==========================================
+        // SCORING & RECORDING (SLIDE 10)
+        // ==========================================
+        function calculateSummary() {
+            let correctCount = 0;
+            const detail = questions.map((q, idx) => {
+                const isCorrect = answersState[idx]?.isCorrect === true;
+                if (isCorrect) correctCount++;
+                return {
+                    no: q.id,
+                    topic: q.topic,
+                    status: isCorrect ? "Benar" : "Salah"
+                };
+            });
+            const score = Math.round((correctCount / questions.length) * 100);
+            return {
+                correctCount,
+                wrongCount: questions.length - correctCount,
+                score,
+                detail
+            };
+        }
+
+        function finalizeAssessment() {
+            if (!studentData.endTime) {
+                studentData.endTime = new Date();
+                studentData.verificationCode = generateVerificationCode();
+                triggerConfetti();
+
+                // Save to localStorage history
+                const summary = calculateSummary();
+                const record = {
+                    nama: studentData.nama,
+                    kelas: studentData.kelas,
+                    skor: summary.score,
+                    benar: summary.correctCount,
+                    salah: summary.wrongCount,
+                    waktu: studentData.endTime.toLocaleString("id-ID"),
+                    kode: studentData.verificationCode,
+                    detail: summary.detail
+                };
+
+                try {
+                    const history = JSON.parse(localStorage.getItem("pythagoras_history") || "[]");
+                    history.push(record);
+                    localStorage.setItem("pythagoras_history", JSON.stringify(history));
+                } catch (e) {
+                    console.warn("Gagal menyimpan ke localStorage:", e);
+                }
+            }
+        }
+
+        function getSlide10HTML() {
+            const summary = calculateSummary();
+            const waktuStr = studentData.endTime ? studentData.endTime.toLocaleString("id-ID") : new Date().toLocaleString("id-ID");
+            const gasUrl = localStorage.getItem("gas_webapp_url") || "";
+
+            const rowsHTML = summary.detail.map(d => `
+                <tr class="border-b border-slate-100 last:border-0">
+                    <td class="py-2.5 px-3 font-semibold text-slate-700">${d.no}</td>
+                    <td class="py-2.5 px-3 text-slate-600">${d.topic}</td>
+                    <td class="py-2.5 px-3 text-right">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${d.status === 'Benar' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                            ${d.status === 'Benar' ? '✓ Benar' : '✕ Salah'}
+                        </span>
+                    </td>
+                </tr>
+            `).join("");
+
+            return `
+                <!-- Certificate / Result Header -->
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-blue-500 to-orange-500 text-white flex items-center justify-center text-3xl shadow-md mb-3">
+                        🏆
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-slate-800">Misi Selesai!</h2>
+                    <p class="text-sm text-slate-500">Rekap Hasil Asesmen Sumatif • SMP Negeri 1 Polokarto</p>
+                </div>
+
+                <!-- Score Card -->
+                <div class="bg-blue-50 border border-blue-100 rounded-2xl p-5 mb-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-semibold text-blue-600 uppercase">Identitas Siswa</p>
+                            <h3 class="text-lg font-extrabold text-slate-800">${studentData.nama}</h3>
+                            <p class="text-xs text-slate-600">Kelas: <strong>${studentData.kelas}</strong> • ${waktuStr}</p>
+                            <p class="text-[11px] font-mono text-slate-500 mt-1">Kode Verifikasi: <strong class="text-slate-700">${studentData.verificationCode}</strong></p>
+                        </div>
+                        <div class="text-left sm:text-right bg-white px-5 py-3 rounded-2xl border border-blue-100 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Skor Akhir</p>
+                            <p class="text-3xl font-extrabold text-orange-500">${summary.score}<span class="text-sm text-slate-400 font-semibold">/100</span></p>
+                            <p class="text-[11px] text-slate-500">Benar: <strong class="text-green-600">${summary.correctCount}</strong> • Salah: <strong class="text-red-500">${summary.wrongCount}</strong></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Table -->
+                <div class="rounded-2xl border border-slate-200 overflow-hidden mb-6">
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                            <tr>
+                                <th class="py-2.5 px-3 text-left">No</th>
+                                <th class="py-2.5 px-3 text-left">Topik Soal</th>
+                                <th class="py-2.5 px-3 text-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHTML}</tbody>
+                    </table>
+                </div>
+
+                <!-- Action Buttons for Recording -->
+                <div class="grid sm:grid-cols-2 gap-3 mb-4">
+                    <button onclick="downloadCSV()" class="py-3 px-4 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+                        📥 Unduh Rekap (.CSV)
+                    </button>
+                    <button onclick="copySummaryToClipboard()" class="py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+                        📋 Salin Rekap ke WhatsApp
+                    </button>
+                </div>
+
+                <button onclick="sendToGoogleSheets()" class="w-full py-3 px-4 rounded-xl border-2 border-emerald-500 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold text-sm flex items-center justify-center gap-2 mb-5 transition">
+                    📤 Kirim Nilai ke Guru (Google Sheets)
+                </button>
+                ${!gasUrl ? `<p class="text-[11px] text-center text-slate-400 -mt-3 mb-5">Guru dapat mengatur tautan Google Sheets melalui tombol <strong>Pengaturan Guru</strong> di bagian bawah halaman.</p>` : ''}
+
+                <div class="flex justify-center">
+                    <button onclick="restartQuiz()" class="px-6 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 font-semibold text-sm">
+                        🔄 Ulangi Latihan
+                    </button>
+                </div>
+            `;
+        }
+
+        function downloadCSV() {
+            const summary = calculateSummary();
+            const waktuStr = studentData.endTime ? studentData.endTime.toLocaleString("id-ID") : new Date().toLocaleString("id-ID");
+
+            const headers = ["Nama", "Kelas", "Skor", "Benar", "Salah", "Waktu Selesai", "Kode Verifikasi", ...summary.detail.map(d => `Soal ${d.no}`)];
+            const values = [
+                `"${studentData.nama}"`,
+                `"${studentData.kelas}"`,
+                summary.score,
+                summary.correctCount,
+                summary.wrongCount,
+                `"${waktuStr}"`,
+                studentData.verificationCode,
+                ...summary.detail.map(d => d.status)
+            ];
+
+            const csvContent = headers.join(",") + "\n" + values.join(",");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Rekap_Pythagoras_${studentData.kelas.replace(/\s+/g, '')}_${studentData.nama.replace(/\s+/g, '_')}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("File CSV berhasil diunduh!", "success");
+        }
+
+        function copySummaryToClipboard() {
+            const summary = calculateSummary();
+            const waktuStr = studentData.endTime ? studentData.endTime.toLocaleString("id-ID") : new Date().toLocaleString("id-ID");
+            const detailText = summary.detail.map(d => `No ${d.no} (${d.topic}): ${d.status}`).join("\n");
+
+            const text = `*REKAP ASESMEN SUMATIF - TEOREMA PYTHAGORAS*\nSMP Negeri 1 Polokarto\n\nNama: ${studentData.nama}\nKelas: ${studentData.kelas}\nSkor Akhir: *${summary.score}/100*\nBenar: ${summary.correctCount} | Salah: ${summary.wrongCount}\nWaktu: ${waktuStr}\nKode Verifikasi: ${studentData.verificationCode}\n\n*Rincian Jawaban:*\n${detailText}`;
+
+            const textarea = document.createElement("textarea");
+            textarea.value = text;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand("copy");
+                showToast("Rekap berhasil disalin! Siap ditempel ke WhatsApp.", "success");
+            } catch (err) {
+                showToast("Gagal menyalin otomatis. Silakan screenshot layar.", "error");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        async function sendToGoogleSheets() {
+            const url = localStorage.getItem("gas_webapp_url");
+            if (!url) {
+                showToast("URL Google Apps Script belum diatur oleh guru.", "error");
+                openTeacherModal();
+                return;
+            }
+
+            const summary = calculateSummary();
+            const payload = {
+                nama: studentData.nama,
+                kelas: studentData.kelas,
+                skor: summary.score,
+                benar: summary.correctCount,
+                waktu: studentData.endTime ? studentData.endTime.toLocaleString("id-ID") : new Date().toLocaleString("id-ID"),
+                kode: studentData.verificationCode,
+                detail: summary.detail
+            };
+
+            try {
+                showToast("Mengirim nilai ke server guru...", "info");
+                await fetch(url, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                showToast("Nilai berhasil dikirim ke Google Sheets!", "success");
+            } catch (error) {
+                showToast("Gagal mengirim data. Pastikan koneksi internet aktif.", "error");
+            }
+        }
+
+        function restartQuiz() {
+            answersState = {};
+            studentData.startTime = null;
+            studentData.endTime = null;
+            studentData.verificationCode = "";
+            goToSlide(1);
+        }
+
+        // ==========================================
+        // TEACHER MODAL
+        // ==========================================
+        function openTeacherModal() {
+            const modal = document.getElementById("teacher-modal");
+            document.getElementById("gas-url-input").value = localStorage.getItem("gas_webapp_url") || "";
+            modal.classList.remove("hidden");
+        }
+
+        function closeTeacherModal() {
+            document.getElementById("teacher-modal").classList.add("hidden");
+        }
+
+        function saveTeacherUrl() {
+            const val = document.getElementById("gas-url-input").value.trim();
+            if (val) {
+                localStorage.setItem("gas_webapp_url", val);
+                showToast("URL Google Sheets berhasil disimpan!", "success");
+            } else {
+                localStorage.removeItem("gas_webapp_url");
+                showToast("URL Google Sheets dihapus.", "info");
+            }
+            closeTeacherModal();
+            if (currentSlide === 10) renderSlide();
+        }
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        window.onload = function() {
+            renderSlide();
+            updateHeader();
+        };
+    </script>
+</body>
+</html>
